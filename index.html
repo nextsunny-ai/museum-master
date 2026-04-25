@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>미술관 마스터 — Museum Master</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-serif; }
+#game-canvas { display: block; width: 100vw; height: 100vh; }
+
+/* HUD */
+#hud {
+  position: fixed; top: 20px; left: 20px; z-index: 100;
+  color: #fff; pointer-events: none;
+}
+#hud-floor {
+  font-size: 28px; font-weight: 800; letter-spacing: 2px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  margin-bottom: 6px;
+}
+#hud-mission {
+  font-size: 15px; font-weight: 500; opacity: 0.85;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+#hud-score {
+  position: fixed; top: 20px; right: 20px; z-index: 100;
+  color: #FFD700; font-size: 22px; font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  pointer-events: none;
+}
+#hud-collected {
+  position: fixed; top: 50px; right: 20px; z-index: 100;
+  color: #fff; font-size: 14px; font-weight: 500; opacity: 0.8;
+  pointer-events: none;
+}
+
+/* Interaction prompt */
+#interact-prompt {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  z-index: 100; display: none;
+  background: rgba(0,0,0,0.75); color: #fff; padding: 14px 28px;
+  border-radius: 12px; font-size: 16px; font-weight: 600;
+  backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15);
+  text-align: center; max-width: 500px;
+}
+
+/* Quiz modal */
+#quiz-modal {
+  position: fixed; inset: 0; z-index: 200; display: none;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center;
+}
+#quiz-modal.active { display: flex; }
+#quiz-box {
+  background: #fff; border-radius: 20px; padding: 36px 32px;
+  max-width: 480px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+#quiz-title {
+  font-size: 14px; font-weight: 700; color: #6C5CE7;
+  text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px;
+}
+#quiz-artwork {
+  font-size: 22px; font-weight: 800; color: #2d3436; margin-bottom: 4px;
+}
+#quiz-artist {
+  font-size: 14px; color: #636e72; margin-bottom: 18px;
+}
+#quiz-question {
+  font-size: 16px; font-weight: 600; color: #2d3436; margin-bottom: 20px;
+  line-height: 1.5;
+}
+.quiz-option {
+  display: block; width: 100%; padding: 14px 18px; margin-bottom: 10px;
+  border: 2px solid #dfe6e9; border-radius: 12px; background: #fff;
+  font-size: 15px; font-weight: 500; color: #2d3436; cursor: pointer;
+  transition: all 0.2s; text-align: left; font-family: 'Pretendard', sans-serif;
+}
+.quiz-option:hover { border-color: #6C5CE7; background: #f8f7ff; }
+.quiz-option.correct { border-color: #00b894; background: #e6fff8; color: #00b894; }
+.quiz-option.wrong { border-color: #d63031; background: #fff5f5; color: #d63031; }
+
+/* Result feedback */
+#result-feedback {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 300; display: none; font-size: 48px; font-weight: 900;
+  text-shadow: 0 4px 20px rgba(0,0,0,0.3); animation: popIn 0.5s ease;
+  pointer-events: none;
+}
+@keyframes popIn {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  50% { transform: translate(-50%, -50%) scale(1.3); }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* Title / Intro screen */
+#intro-screen {
+  position: fixed; inset: 0; z-index: 500;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff;
+}
+#intro-screen h1 {
+  font-size: 56px; font-weight: 900; margin-bottom: 8px;
+  text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+#intro-screen .subtitle {
+  font-size: 20px; font-weight: 500; opacity: 0.85; margin-bottom: 40px;
+}
+#start-btn {
+  padding: 18px 48px; font-size: 20px; font-weight: 700;
+  background: #FFD700; color: #2d3436; border: none; border-radius: 50px;
+  cursor: pointer; font-family: 'Pretendard', sans-serif;
+  box-shadow: 0 8px 30px rgba(255,215,0,0.4);
+  transition: transform 0.2s;
+}
+#start-btn:hover { transform: scale(1.05); }
+#intro-controls {
+  margin-top: 30px; font-size: 14px; opacity: 0.7; text-align: center; line-height: 1.8;
+}
+
+/* Clear screen */
+#clear-screen {
+  position: fixed; inset: 0; z-index: 500; display: none;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  flex-direction: column; align-items: center; justify-content: center;
+  color: #fff;
+}
+#clear-screen.active { display: flex; }
+#clear-screen h1 { font-size: 52px; font-weight: 900; margin-bottom: 10px; }
+#clear-screen .final-score { font-size: 28px; font-weight: 600; margin-bottom: 30px; }
+#restart-btn {
+  padding: 16px 40px; font-size: 18px; font-weight: 700;
+  background: #fff; color: #f5576c; border: none; border-radius: 50px;
+  cursor: pointer; font-family: 'Pretendard', sans-serif;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+
+/* Minimap */
+#minimap {
+  position: fixed; bottom: 20px; right: 20px; z-index: 100;
+  width: 140px; height: 140px; background: rgba(0,0,0,0.5);
+  border-radius: 12px; border: 2px solid rgba(255,255,255,0.2);
+  pointer-events: none;
+}
+#minimap canvas { width: 100%; height: 100%; border-radius: 10px; }
+
+/* Mobile controls */
+#mobile-controls {
+  position: fixed; bottom: 20px; left: 20px; z-index: 100; display: none;
+}
+.mobile-btn {
+  width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
+  background: rgba(0,0,0,0.4); color: #fff; font-size: 22px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); user-select: none; touch-action: none;
+}
+#mobile-dpad { display: grid; grid-template-columns: 56px 56px 56px; gap: 4px; }
+#mobile-interact {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  z-index: 100; display: none;
+  padding: 14px 28px; border-radius: 50px; border: 2px solid rgba(255,255,255,0.3);
+  background: rgba(106,90,205,0.6); color: #fff; font-size: 16px; font-weight: 700;
+  backdrop-filter: blur(4px); font-family: 'Pretendard', sans-serif;
+}
+
+/* Floor transition */
+#floor-transition {
+  position: fixed; inset: 0; z-index: 400; display: none;
+  background: #000; align-items: center; justify-content: center;
+  color: #fff; font-size: 42px; font-weight: 900;
+}
+#floor-transition.active { display: flex; }
+</style>
+</head>
+<body>
+
+<!-- Intro -->
+<div id="intro-screen">
+  <h1>MUSEUM MASTER</h1>
+  <div class="subtitle">미술관 마스터</div>
+  <button id="start-btn" onclick="startGame()">START GAME</button>
+  <div id="intro-controls">
+    WASD / 방향키 — 이동<br>
+    E / Space — 감상하기<br>
+    4개 층 클리어로 마스터 달성!
+  </div>
+</div>
+
+<!-- Clear screen -->
+<div id="clear-screen">
+  <h1>MUSEUM MASTER!</h1>
+  <div class="final-score" id="final-score-text"></div>
+  <button id="restart-btn" onclick="location.reload()">다시 하기</button>
+</div>
+
+<!-- Floor transition -->
+<div id="floor-transition"><span id="floor-transition-text"></span></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hud-floor">1F — 명화 갤러리</div>
+  <div id="hud-mission">미술품을 감상하고 퀴즈를 풀어보세요!</div>
+</div>
+<div id="hud-score">Score: 0</div>
+<div id="hud-collected">0 / 5 작품 감상</div>
+
+<!-- Interact prompt -->
+<div id="interact-prompt"></div>
+
+<!-- Quiz modal -->
+<div id="quiz-modal">
+  <div id="quiz-box">
+    <div id="quiz-title">ART QUIZ</div>
+    <div id="quiz-artwork"></div>
+    <div id="quiz-artist"></div>
+    <div id="quiz-question"></div>
+    <div id="quiz-options"></div>
+  </div>
+</div>
+
+<!-- Result feedback -->
+<div id="result-feedback"></div>
+
+<!-- Minimap -->
+<div id="minimap"><canvas id="minimap-canvas" width="140" height="140"></canvas></div>
+
+<!-- Mobile controls -->
+<div id="mobile-controls">
+  <div id="mobile-dpad">
+    <div></div>
+    <div class="mobile-btn" data-dir="w">W</div>
+    <div></div>
+    <div class="mobile-btn" data-dir="a">A</div>
+    <div class="mobile-btn" data-dir="s">S</div>
+    <div class="mobile-btn" data-dir="d">D</div>
+  </div>
+</div>
+<div id="mobile-interact" onclick="tryInteract()">감상하기</div>
+
+<canvas id="game-canvas"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ========== GAME DATA ==========
+const FLOOR_DATA = [
+  {
+    name: "1F — 명화 갤러리",
+    color: 0xFFF8E7,
+    wallColor: 0xF5E6D3,
+    accentColor: 0x6C5CE7,
+    artworks: [
+      {
+        name: "모나리자", nameEn: "Mona Lisa", artist: "레오나르도 다 빈치 (1503)",
+        colors: [0x3D2B1F, 0x8B7355, 0x556B2F, 0xDAA520, 0xF5DEB3],
+        question: "모나리자가 소장된 미술관은?",
+        options: ["루브르 박물관", "우피치 미술관", "메트로폴리탄", "프라도"],
+        answer: 0
+      },
+      {
+        name: "별이 빛나는 밤", nameEn: "Starry Night", artist: "빈센트 반 고흐 (1889)",
+        colors: [0x191970, 0x4169E1, 0xFFD700, 0x2E8B57, 0x000080],
+        question: "고흐가 이 그림을 그린 장소는?",
+        options: ["파리 아파트", "생레미 정신병원", "아를의 집", "오베르 교회"],
+        answer: 1
+      },
+      {
+        name: "진주 귀걸이를 한 소녀", nameEn: "Girl with a Pearl Earring", artist: "요하네스 페르메이르 (1665)",
+        colors: [0x000033, 0x4682B4, 0xFFD700, 0xFAEBD7, 0x1C1C1C],
+        question: "이 작품의 별명은?",
+        options: ["북유럽의 비너스", "북유럽의 모나리자", "네덜란드의 소녀", "델프트의 귀걸이"],
+        answer: 1
+      },
+      {
+        name: "최후의 만찬", nameEn: "The Last Supper", artist: "레오나르도 다 빈치 (1498)",
+        colors: [0x8B7355, 0xDEB887, 0x4682B4, 0xCD853F, 0x2F4F4F],
+        question: "최후의 만찬에 등장하는 인물 수는?",
+        options: ["10명", "12명", "13명", "15명"],
+        answer: 2
+      },
+      {
+        name: "절규", nameEn: "The Scream", artist: "에드바르드 뭉크 (1893)",
+        colors: [0xFF4500, 0xFF6347, 0x4169E1, 0x2F4F4F, 0xFFD700],
+        question: "뭉크의 국적은?",
+        options: ["스웨덴", "덴마크", "노르웨이", "핀란드"],
+        answer: 2
+      }
+    ]
+  },
+  {
+    name: "2F — 조각 홀",
+    color: 0xF0F0F5,
+    wallColor: 0xE8E8EE,
+    accentColor: 0x00B894,
+    artworks: [
+      {
+        name: "다비드", nameEn: "David", artist: "미켈란젤로 (1504)",
+        colors: [0xD3D3D3, 0xC0C0C0, 0xA9A9A9, 0xF5F5F5, 0x808080],
+        question: "다비드 상의 높이는?",
+        options: ["3.17m", "4.17m", "5.17m", "6.17m"],
+        answer: 2, isSculpture: true
+      },
+      {
+        name: "생각하는 사람", nameEn: "The Thinker", artist: "오귀스트 로댕 (1904)",
+        colors: [0x2F4F4F, 0x556B2F, 0x8B7355, 0x696969, 0x4A4A4A],
+        question: "로댕의 '생각하는 사람'은 원래 어떤 작품의 일부?",
+        options: ["지옥의 문", "칼레의 시민", "키스", "발자크"],
+        answer: 0, isSculpture: true
+      },
+      {
+        name: "밀로의 비너스", nameEn: "Venus de Milo", artist: "작자 미상 (BC 130~100)",
+        colors: [0xFAF0E6, 0xF5DEB3, 0xD2B48C, 0xE8DCC8, 0xC8B89A],
+        question: "밀로의 비너스가 발견된 섬은?",
+        options: ["크레타", "밀로스", "산토리니", "로도스"],
+        answer: 1, isSculpture: true
+      },
+      {
+        name: "피에타", nameEn: "Pietà", artist: "미켈란젤로 (1499)",
+        colors: [0xD3D3D3, 0xB0C4DE, 0xA9A9A9, 0xF0F0F5, 0x778899],
+        question: "피에타가 있는 장소는?",
+        options: ["피렌체 대성당", "시스티나 성당", "성 베드로 대성당", "산타 마리아 성당"],
+        answer: 2, isSculpture: true
+      },
+      {
+        name: "사모트라케의 니케", nameEn: "Winged Victory", artist: "작자 미상 (BC 190)",
+        colors: [0xF5F5DC, 0xE0D8C8, 0xC8C0B0, 0xD8D0C0, 0xB8B0A0],
+        question: "니케는 어떤 여신?",
+        options: ["사랑의 여신", "전쟁의 여신", "승리의 여신", "지혜의 여신"],
+        answer: 2, isSculpture: true
+      }
+    ]
+  },
+  {
+    name: "3F — 현대미술관",
+    color: 0xFFFFFF,
+    wallColor: 0xFAFAFA,
+    accentColor: 0xFD79A8,
+    artworks: [
+      {
+        name: "캠벨 수프 캔", nameEn: "Campbell's Soup Cans", artist: "앤디 워홀 (1962)",
+        colors: [0xFF0000, 0xFFFFFF, 0xFFD700, 0xC0C0C0, 0x000000],
+        question: "앤디 워홀이 대표하는 미술 사조는?",
+        options: ["인상주의", "팝 아트", "큐비즘", "미니멀리즘"],
+        answer: 1
+      },
+      {
+        name: "구성 II", nameEn: "Composition II", artist: "피에트 몬드리안 (1930)",
+        colors: [0xFF0000, 0x0000FF, 0xFFD700, 0xFFFFFF, 0x000000],
+        question: "몬드리안이 사용한 주요 색은?",
+        options: ["빨강, 초록, 보라", "빨강, 파랑, 노랑", "파랑, 초록, 주황", "노랑, 보라, 빨강"],
+        answer: 1
+      },
+      {
+        name: "기억의 지속", nameEn: "The Persistence of Memory", artist: "살바도르 달리 (1931)",
+        colors: [0xC2B280, 0x87CEEB, 0xDEB887, 0x8B7355, 0x4682B4],
+        question: "이 그림에 녹아내리는 것은?",
+        options: ["아이스크림", "시계", "치즈", "초콜릿"],
+        answer: 1
+      },
+      {
+        name: "No.5", nameEn: "Number 5, 1948", artist: "잭슨 폴록 (1948)",
+        colors: [0x8B4513, 0xFFD700, 0x696969, 0xA0522D, 0x2F2F2F],
+        question: "폴록의 기법 이름은?",
+        options: ["점묘법", "드리핑", "콜라주", "데칼코마니"],
+        answer: 1
+      },
+      {
+        name: "마릴린 먼로", nameEn: "Marilyn Monroe", artist: "앤디 워홀 (1962)",
+        colors: [0xFF69B4, 0xFFD700, 0x00CED1, 0xFF4500, 0x9370DB],
+        question: "워홀이 사용한 주된 기법은?",
+        options: ["수채화", "실크스크린", "유화", "파스텔"],
+        answer: 1
+      }
+    ]
+  },
+  {
+    name: "4F — 특별전: 동양의 미",
+    color: 0xFFF5F0,
+    wallColor: 0xF0E0D0,
+    accentColor: 0xE17055,
+    artworks: [
+      {
+        name: "신윤복 미인도", nameEn: "Portrait of a Beauty", artist: "신윤복 (18세기)",
+        colors: [0xFAEBD7, 0x8B0000, 0x2E8B57, 0x000000, 0xF5DEB3],
+        question: "신윤복은 어느 시대 화가?",
+        options: ["고려 시대", "조선 시대", "삼국 시대", "근대"],
+        answer: 1
+      },
+      {
+        name: "호쿠사이 파도", nameEn: "The Great Wave", artist: "가쓰시카 호쿠사이 (1831)",
+        colors: [0x000080, 0x4169E1, 0xFFFFFF, 0x87CEEB, 0x1E90FF],
+        question: "이 작품에 보이는 산은?",
+        options: ["한라산", "백두산", "후지산", "킬리만자로"],
+        answer: 2
+      },
+      {
+        name: "김홍도 씨름도", nameEn: "Ssireum (Wrestling)", artist: "김홍도 (18세기)",
+        colors: [0xF5DEB3, 0xDEB887, 0x8B7355, 0x556B2F, 0x2F4F4F],
+        question: "김홍도의 호는?",
+        options: ["단원", "혜원", "오원", "겸재"],
+        answer: 0
+      },
+      {
+        name: "수묵산수", nameEn: "Ink Landscape", artist: "정선 (18세기)",
+        colors: [0x2F4F4F, 0x696969, 0xA9A9A9, 0xD3D3D3, 0xF5F5F5],
+        question: "정선의 대표작 '인왕제색도'의 인왕은?",
+        options: ["인왕산", "인왕사", "인왕리", "인왕전"],
+        answer: 0
+      },
+      {
+        name: "백자 달항아리", nameEn: "Moon Jar", artist: "조선 백자 (18세기)",
+        colors: [0xFFFFF0, 0xFAF0E6, 0xF5F5DC, 0xE8E8D0, 0xD8D8C0],
+        question: "달항아리의 특징은?",
+        options: ["완벽한 원형", "의도적 비대칭", "화려한 채색", "금장식"],
+        answer: 1, isSculpture: true
+      }
+    ]
+  }
+];
+
+// ========== THREE.JS SETUP ==========
+let scene, camera, renderer, clock;
+let player, playerBody;
+let currentFloor = 0;
+let score = 0;
+let collectedCount = 0;
+let artworkMeshes = [];
+let artworkCollected = [];
+let stairsMesh = null;
+let walls = [];
+let nearArtwork = null;
+let nearStairs = false;
+let isQuizOpen = false;
+let gameStarted = false;
+
+// Movement
+const keys = { w: false, a: false, s: false, d: false };
+const playerSpeed = 0.12;
+const ROOM_SIZE = 24;
+const WALL_HEIGHT = 6;
+
+function init() {
+  scene = new THREE.Scene();
+  clock = new THREE.Clock();
+
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 12, 16);
+  camera.lookAt(0, 0, 0);
+
+  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game-canvas'), antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // Lighting
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(8, 15, 8);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(2048, 2048);
+  dirLight.shadow.camera.left = -20;
+  dirLight.shadow.camera.right = 20;
+  dirLight.shadow.camera.top = 20;
+  dirLight.shadow.camera.bottom = -20;
+  scene.add(dirLight);
+
+  createPlayer();
+  buildFloor(0);
+
+  // Mobile detection
+  if ('ontouchstart' in window) {
+    document.getElementById('mobile-controls').style.display = 'block';
+    document.getElementById('mobile-interact').style.display = 'block';
+    setupMobileControls();
+  }
+
+  window.addEventListener('resize', onResize);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  animate();
+}
+
+function createPlayer() {
+  player = new THREE.Group();
+
+  // Body (blocky lego style)
+  const bodyGeo = new THREE.BoxGeometry(0.8, 1.2, 0.5);
+  const bodyMat = new THREE.MeshLambertMaterial({ color: 0x4169E1 });
+  playerBody = new THREE.Mesh(bodyGeo, bodyMat);
+  playerBody.position.y = 1.1;
+  playerBody.castShadow = true;
+  player.add(playerBody);
+
+  // Head
+  const headGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+  const headMat = new THREE.MeshLambertMaterial({ color: 0xFFD93D });
+  const head = new THREE.Mesh(headGeo, headMat);
+  head.position.y = 2.15;
+  head.castShadow = true;
+  player.add(head);
+
+  // Eyes
+  const eyeGeo = new THREE.BoxGeometry(0.12, 0.12, 0.05);
+  const eyeMat = new THREE.MeshLambertMaterial({ color: 0x000000 });
+  const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+  leftEye.position.set(-0.15, 2.2, 0.36);
+  player.add(leftEye);
+  const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+  rightEye.position.set(0.15, 2.2, 0.36);
+  player.add(rightEye);
+
+  // Smile
+  const smileGeo = new THREE.BoxGeometry(0.25, 0.06, 0.05);
+  const smileMat = new THREE.MeshLambertMaterial({ color: 0x000000 });
+  const smile = new THREE.Mesh(smileGeo, smileMat);
+  smile.position.set(0, 2.02, 0.36);
+  player.add(smile);
+
+  // Legs
+  const legGeo = new THREE.BoxGeometry(0.3, 0.6, 0.4);
+  const legMat = new THREE.MeshLambertMaterial({ color: 0x2F4F4F });
+  const leftLeg = new THREE.Mesh(legGeo, legMat);
+  leftLeg.position.set(-0.2, 0.3, 0);
+  leftLeg.castShadow = true;
+  player.add(leftLeg);
+  const rightLeg = new THREE.Mesh(legGeo, legMat);
+  rightLeg.position.set(0.2, 0.3, 0);
+  rightLeg.castShadow = true;
+  player.add(rightLeg);
+
+  // Arms
+  const armGeo = new THREE.BoxGeometry(0.25, 0.9, 0.3);
+  const armMat = new THREE.MeshLambertMaterial({ color: 0x4169E1 });
+  const leftArm = new THREE.Mesh(armGeo, armMat);
+  leftArm.position.set(-0.55, 1.1, 0);
+  player.add(leftArm);
+  const rightArm = new THREE.Mesh(armGeo, armMat);
+  rightArm.position.set(0.55, 1.1, 0);
+  player.add(rightArm);
+
+  // Lego knob on head
+  const knobGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.15, 8);
+  const knobMat = new THREE.MeshLambertMaterial({ color: 0xFFD93D });
+  const knob = new THREE.Mesh(knobGeo, knobMat);
+  knob.position.y = 2.58;
+  player.add(knob);
+
+  player.position.set(0, 0, 8);
+  scene.add(player);
+}
+
+function buildFloor(floorIndex) {
+  const fd = FLOOR_DATA[floorIndex];
+
+  // Clear previous (dispose GPU memory)
+  function disposeMesh(obj) {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+      else obj.material.dispose();
+    }
+  }
+  function disposeGroup(group) {
+    group.traverse(child => { if (child.isMesh) disposeMesh(child); });
+    scene.remove(group);
+  }
+  artworkMeshes.forEach(m => disposeGroup(m));
+  artworkMeshes = [];
+  walls.forEach(w => { disposeMesh(w); scene.remove(w); });
+  walls = [];
+  if (stairsMesh) { disposeGroup(stairsMesh); stairsMesh = null; }
+
+  artworkCollected = new Array(fd.artworks.length).fill(false);
+  collectedCount = 0;
+
+  // Floor plane
+  const floorGeo = new THREE.PlaneGeometry(ROOM_SIZE, ROOM_SIZE);
+  const floorMat = new THREE.MeshLambertMaterial({ color: fd.color });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  walls.push(floor);
+  scene.add(floor);
+
+  // Floor tiles pattern
+  const tileSize = 2;
+  for (let x = -ROOM_SIZE/2; x < ROOM_SIZE/2; x += tileSize) {
+    for (let z = -ROOM_SIZE/2; z < ROOM_SIZE/2; z += tileSize) {
+      if ((Math.floor(x/tileSize) + Math.floor(z/tileSize)) % 2 === 0) {
+        const tileGeo = new THREE.PlaneGeometry(tileSize - 0.05, tileSize - 0.05);
+        const tileMat = new THREE.MeshLambertMaterial({
+          color: new THREE.Color(fd.color).multiplyScalar(0.92)
+        });
+        const tile = new THREE.Mesh(tileGeo, tileMat);
+        tile.rotation.x = -Math.PI / 2;
+        tile.position.set(x + tileSize/2, 0.01, z + tileSize/2);
+        walls.push(tile);
+        scene.add(tile);
+      }
+    }
+  }
+
+  // Walls
+  const wallMat = new THREE.MeshLambertMaterial({ color: fd.wallColor });
+  const wallPositions = [
+    { pos: [0, WALL_HEIGHT/2, -ROOM_SIZE/2], size: [ROOM_SIZE, WALL_HEIGHT, 0.3] },
+    { pos: [0, WALL_HEIGHT/2, ROOM_SIZE/2], size: [ROOM_SIZE, WALL_HEIGHT, 0.3] },
+    { pos: [-ROOM_SIZE/2, WALL_HEIGHT/2, 0], size: [0.3, WALL_HEIGHT, ROOM_SIZE] },
+    { pos: [ROOM_SIZE/2, WALL_HEIGHT/2, 0], size: [0.3, WALL_HEIGHT, ROOM_SIZE] },
+  ];
+  wallPositions.forEach(w => {
+    const geo = new THREE.BoxGeometry(...w.size);
+    const mesh = new THREE.Mesh(geo, wallMat);
+    mesh.position.set(...w.pos);
+    mesh.receiveShadow = true;
+    walls.push(mesh);
+    scene.add(mesh);
+  });
+
+  // Ceiling
+  const ceilGeo = new THREE.PlaneGeometry(ROOM_SIZE, ROOM_SIZE);
+  const ceilMat = new THREE.MeshLambertMaterial({ color: 0xFFFFF5 });
+  const ceil = new THREE.Mesh(ceilGeo, ceilMat);
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = WALL_HEIGHT;
+  walls.push(ceil);
+  scene.add(ceil);
+
+  // Ceiling lights
+  for (let x = -6; x <= 6; x += 6) {
+    for (let z = -6; z <= 6; z += 6) {
+      const lightGeo = new THREE.BoxGeometry(1.5, 0.1, 1.5);
+      const lightMat = new THREE.MeshBasicMaterial({ color: 0xFFFFF0 });
+      const lightMesh = new THREE.Mesh(lightGeo, lightMat);
+      lightMesh.position.set(x, WALL_HEIGHT - 0.1, z);
+      walls.push(lightMesh);
+      scene.add(lightMesh);
+    }
+  }
+
+  // Baseboard
+  const baseboardMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(fd.wallColor).multiplyScalar(0.7) });
+  [
+    { pos: [0, 0.15, -ROOM_SIZE/2 + 0.2], size: [ROOM_SIZE, 0.3, 0.1] },
+    { pos: [0, 0.15, ROOM_SIZE/2 - 0.2], size: [ROOM_SIZE, 0.3, 0.1] },
+    { pos: [-ROOM_SIZE/2 + 0.2, 0.15, 0], size: [0.1, 0.3, ROOM_SIZE] },
+    { pos: [ROOM_SIZE/2 - 0.2, 0.15, 0], size: [0.1, 0.3, ROOM_SIZE] },
+  ].forEach(b => {
+    const geo = new THREE.BoxGeometry(...b.size);
+    const mesh = new THREE.Mesh(geo, baseboardMat);
+    mesh.position.set(...b.pos);
+    walls.push(mesh);
+    scene.add(mesh);
+  });
+
+  // Place artworks
+  const artPositions = [
+    { x: -8, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },        // back wall left
+    { x: 0, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },          // back wall center
+    { x: 8, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },          // back wall right
+    { x: -ROOM_SIZE/2 + 1.5, z: -4, rotY: Math.PI/2 }, // left wall
+    { x: ROOM_SIZE/2 - 1.5, z: -4, rotY: -Math.PI/2 }, // right wall
+  ];
+
+  fd.artworks.forEach((art, i) => {
+    const pos = artPositions[i];
+    const group = new THREE.Group();
+
+    if (art.isSculpture) {
+      // Sculpture — pedestal + abstract form
+      const pedestalGeo = new THREE.BoxGeometry(1.2, 1, 1.2);
+      const pedestalMat = new THREE.MeshLambertMaterial({ color: 0xE0E0E0 });
+      const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+      pedestal.position.y = 0.5;
+      pedestal.castShadow = true;
+      group.add(pedestal);
+
+      // Abstract sculpture body
+      const sculptGeo = new THREE.CylinderGeometry(0.2, 0.5, 2.5, 6);
+      const sculptMat = new THREE.MeshLambertMaterial({ color: art.colors[0] });
+      const sculpt = new THREE.Mesh(sculptGeo, sculptMat);
+      sculpt.position.y = 2.3;
+      sculpt.castShadow = true;
+      group.add(sculpt);
+
+      // Top sphere
+      const sphereGeo = new THREE.SphereGeometry(0.4, 8, 8);
+      const sphereMat = new THREE.MeshLambertMaterial({ color: art.colors[1] });
+      const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+      sphere.position.y = 3.7;
+      sphere.castShadow = true;
+      group.add(sphere);
+
+      group.position.set(pos.x, 0, pos.z + 1.5);
+    } else {
+      // Painting — frame + colored blocks
+      const frameGeo = new THREE.BoxGeometry(3, 2.4, 0.15);
+      const frameMat = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+      const frame = new THREE.Mesh(frameGeo, frameMat);
+      frame.position.y = 3;
+      frame.castShadow = true;
+      group.add(frame);
+
+      // Canvas with color blocks (abstract representation)
+      const canvasGeo = new THREE.BoxGeometry(2.6, 2, 0.05);
+      const canvasMat = new THREE.MeshLambertMaterial({ color: art.colors[0] });
+      const canvas = new THREE.Mesh(canvasGeo, canvasMat);
+      canvas.position.set(0, 3, 0.08);
+      group.add(canvas);
+
+      // Color patches on canvas
+      const patchSize = 0.6;
+      art.colors.forEach((c, ci) => {
+        if (ci === 0) return;
+        const pGeo = new THREE.BoxGeometry(
+          patchSize + Math.random() * 0.5,
+          patchSize + Math.random() * 0.4,
+          0.02
+        );
+        const pMat = new THREE.MeshLambertMaterial({ color: c });
+        const patch = new THREE.Mesh(pGeo, pMat);
+        patch.position.set(
+          (ci - 2.5) * 0.55,
+          3 + (ci % 2 === 0 ? 0.3 : -0.3),
+          0.12
+        );
+        group.add(patch);
+      });
+
+      // Nameplate
+      const plateBg = new THREE.BoxGeometry(2, 0.35, 0.05);
+      const plateMat = new THREE.MeshLambertMaterial({ color: 0x2d3436 });
+      const plate = new THREE.Mesh(plateBg, plateMat);
+      plate.position.set(0, 1.5, 0.1);
+      group.add(plate);
+
+      group.position.set(pos.x, 0, pos.z);
+      group.rotation.y = pos.rotY;
+    }
+
+    // Spotlight for each artwork
+    const spot = new THREE.PointLight(0xFFF5E0, 0.8, 8);
+    spot.position.set(0, 5.5, 1);
+    group.add(spot);
+
+    // Glow indicator
+    const glowGeo = new THREE.RingGeometry(0.8, 1.0, 16);
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: fd.accentColor, transparent: true, opacity: 0.5, side: THREE.DoubleSide
+    });
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.set(0, 0.05, art.isSculpture ? 0 : 2);
+    glow.userData.isGlow = true;
+    group.add(glow);
+
+    group.userData = { artIndex: i, type: 'artwork' };
+    artworkMeshes.push(group);
+    scene.add(group);
+  });
+
+  // Stairs (if not last floor)
+  if (floorIndex < 3) {
+    const stairsGroup = new THREE.Group();
+
+    // Staircase structure
+    const stairCount = 5;
+    for (let s = 0; s < stairCount; s++) {
+      const stepGeo = new THREE.BoxGeometry(2, 0.3, 0.6);
+      const stepMat = new THREE.MeshLambertMaterial({ color: fd.accentColor });
+      const step = new THREE.Mesh(stepGeo, stepMat);
+      step.position.set(0, s * 0.3, -s * 0.6);
+      step.castShadow = true;
+      stairsGroup.add(step);
+    }
+
+    // Arrow indicator
+    const arrowGeo = new THREE.ConeGeometry(0.4, 0.8, 4);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xFFD700 });
+    const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+    arrow.position.set(0, 3, -1.5);
+    arrow.userData.isArrow = true;
+    stairsGroup.add(arrow);
+
+    // "NEXT FLOOR" glow ring
+    const ringGeo = new THREE.RingGeometry(1.2, 1.5, 16);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xFFD700, transparent: true, opacity: 0.0, side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.05, 0.5);
+    ring.userData.isStairsRing = true;
+    stairsGroup.add(ring);
+
+    stairsGroup.position.set(8, 0, ROOM_SIZE/2 - 3);
+    stairsGroup.userData = { type: 'stairs' };
+    stairsMesh = stairsGroup;
+    scene.add(stairsGroup);
+  }
+
+  // Decorative benches
+  const benchPositions = [
+    { x: -3, z: 2 }, { x: 3, z: 2 }, { x: 0, z: 6 }
+  ];
+  benchPositions.forEach(bp => {
+    const benchGeo = new THREE.BoxGeometry(2.5, 0.5, 0.8);
+    const benchMat = new THREE.MeshLambertMaterial({ color: 0x8B7355 });
+    const bench = new THREE.Mesh(benchGeo, benchMat);
+    bench.position.set(bp.x, 0.25, bp.z);
+    bench.castShadow = true;
+    walls.push(bench);
+    scene.add(bench);
+
+    // Bench legs
+    const legGeo = new THREE.BoxGeometry(0.15, 0.25, 0.6);
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x5D4E37 });
+    [-1, 1].forEach(side => {
+      const leg = new THREE.Mesh(legGeo, legMat);
+      leg.position.set(bp.x + side * 1, 0.125, bp.z);
+      walls.push(leg);
+      scene.add(leg);
+    });
+  });
+
+  // Decorative plants
+  const plantPositions = [
+    { x: -10, z: 10 }, { x: 10, z: 10 }, { x: -10, z: -10 }, { x: 10, z: -10 }
+  ];
+  plantPositions.forEach(pp => {
+    // Pot
+    const potGeo = new THREE.CylinderGeometry(0.4, 0.3, 0.6, 8);
+    const potMat = new THREE.MeshLambertMaterial({ color: 0xCD853F });
+    const pot = new THREE.Mesh(potGeo, potMat);
+    pot.position.set(pp.x, 0.3, pp.z);
+    pot.castShadow = true;
+    walls.push(pot);
+    scene.add(pot);
+
+    // Plant
+    const plantGeo = new THREE.SphereGeometry(0.6, 6, 6);
+    const plantMat = new THREE.MeshLambertMaterial({ color: 0x228B22 });
+    const plant = new THREE.Mesh(plantGeo, plantMat);
+    plant.position.set(pp.x, 1.1, pp.z);
+    plant.castShadow = true;
+    walls.push(plant);
+    scene.add(plant);
+  });
+
+  // Column pillars
+  const pillarPositions = [
+    { x: -5, z: 0 }, { x: 5, z: 0 }
+  ];
+  pillarPositions.forEach(pp => {
+    const pillarGeo = new THREE.BoxGeometry(0.6, WALL_HEIGHT, 0.6);
+    const pillarMat = new THREE.MeshLambertMaterial({
+      color: new THREE.Color(fd.wallColor).multiplyScalar(0.85)
+    });
+    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+    pillar.position.set(pp.x, WALL_HEIGHT / 2, pp.z);
+    pillar.castShadow = true;
+    walls.push(pillar);
+    scene.add(pillar);
+  });
+
+  // Background color
+  scene.background = new THREE.Color(fd.color).multiplyScalar(0.6);
+
+  // Update HUD
+  document.getElementById('hud-floor').textContent = fd.name;
+  updateHUD();
+}
+
+function updateHUD() {
+  const fd = FLOOR_DATA[currentFloor];
+  const total = fd.artworks.length;
+  document.getElementById('hud-score').textContent = `Score: ${score}`;
+  document.getElementById('hud-collected').textContent = `${collectedCount} / ${total} 작품 감상`;
+
+  if (collectedCount >= total) {
+    if (currentFloor < 3) {
+      document.getElementById('hud-mission').textContent = '모든 작품 감상 완료! 계단으로 이동하세요!';
+    } else {
+      document.getElementById('hud-mission').textContent = '축하합니다! 미술관 마스터!';
+    }
+  } else {
+    document.getElementById('hud-mission').textContent = `미술품 앞에서 E키를 눌러 감상하세요`;
+  }
+}
+
+// ========== INPUT ==========
+function onKeyDown(e) {
+  const key = e.key.toLowerCase();
+  if (key === 'w' || key === 'arrowup') keys.w = true;
+  if (key === 'a' || key === 'arrowleft') keys.a = true;
+  if (key === 's' || key === 'arrowdown') keys.s = true;
+  if (key === 'd' || key === 'arrowright') keys.d = true;
+  if ((key === 'e' || key === ' ') && !isQuizOpen) {
+    e.preventDefault();
+    tryInteract();
+  }
+}
+
+function onKeyUp(e) {
+  const key = e.key.toLowerCase();
+  if (key === 'w' || key === 'arrowup') keys.w = false;
+  if (key === 'a' || key === 'arrowleft') keys.a = false;
+  if (key === 's' || key === 'arrowdown') keys.s = false;
+  if (key === 'd' || key === 'arrowright') keys.d = false;
+}
+
+function setupMobileControls() {
+  const btns = document.querySelectorAll('.mobile-btn');
+  btns.forEach(btn => {
+    const dir = btn.dataset.dir;
+    btn.addEventListener('touchstart', e => { e.preventDefault(); keys[dir] = true; });
+    btn.addEventListener('touchend', e => { e.preventDefault(); keys[dir] = false; });
+  });
+}
+
+function tryInteract() {
+  if (isQuizOpen) return;
+  if (nearArtwork !== null && !artworkCollected[nearArtwork]) {
+    openQuiz(nearArtwork);
+  } else if (nearStairs && collectedCount >= FLOOR_DATA[currentFloor].artworks.length) {
+    goNextFloor();
+  }
+}
+
+// ========== QUIZ ==========
+function openQuiz(artIndex) {
+  isQuizOpen = true;
+  const art = FLOOR_DATA[currentFloor].artworks[artIndex];
+
+  document.getElementById('quiz-artwork').textContent = art.name;
+  document.getElementById('quiz-artist').textContent = art.artist;
+  document.getElementById('quiz-question').textContent = art.question;
+
+  const optionsDiv = document.getElementById('quiz-options');
+  optionsDiv.innerHTML = '';
+
+  art.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = opt;
+    btn.onclick = () => answerQuiz(artIndex, i, btn);
+    optionsDiv.appendChild(btn);
+  });
+
+  document.getElementById('quiz-modal').classList.add('active');
+}
+
+function answerQuiz(artIndex, chosen, btnElement) {
+  const art = FLOOR_DATA[currentFloor].artworks[artIndex];
+  const correct = chosen === art.answer;
+  const allBtns = document.querySelectorAll('.quiz-option');
+
+  allBtns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === art.answer) btn.classList.add('correct');
+    if (i === chosen && !correct) btn.classList.add('wrong');
+  });
+
+  if (correct) {
+    score += 100;
+    showResultFeedback('CORRECT! +100', '#00b894');
+  } else {
+    score += 25;
+    showResultFeedback('NICE TRY! +25', '#fdcb6e');
+  }
+
+  artworkCollected[artIndex] = true;
+  collectedCount++;
+
+  // Remove glow ring
+  const group = artworkMeshes[artIndex];
+  group.children.forEach(child => {
+    if (child.userData.isGlow) {
+      child.material.opacity = 0;
+    }
+  });
+
+  setTimeout(() => {
+    document.getElementById('quiz-modal').classList.remove('active');
+    isQuizOpen = false;
+    updateHUD();
+
+    // Check if all collected on last floor
+    if (currentFloor === 3 && collectedCount >= FLOOR_DATA[currentFloor].artworks.length) {
+      setTimeout(() => showClearScreen(), 500);
+    }
+  }, 1200);
+}
+
+function showResultFeedback(text, color) {
+  const el = document.getElementById('result-feedback');
+  el.textContent = text;
+  el.style.color = color;
+  el.style.display = 'block';
+  el.style.animation = 'none';
+  el.offsetHeight; // reflow
+  el.style.animation = 'popIn 0.5s ease';
+  setTimeout(() => { el.style.display = 'none'; }, 1500);
+}
+
+// ========== FLOOR TRANSITION ==========
+function goNextFloor() {
+  if (currentFloor >= 3) return;
+
+  const nextFloor = currentFloor + 1;
+  const transEl = document.getElementById('floor-transition');
+  const transText = document.getElementById('floor-transition-text');
+
+  transText.textContent = FLOOR_DATA[nextFloor].name;
+  transEl.classList.add('active');
+
+  setTimeout(() => {
+    currentFloor = nextFloor;
+    buildFloor(currentFloor);
+    player.position.set(0, 0, 8);
+    transEl.classList.remove('active');
+  }, 1500);
+}
+
+function showClearScreen() {
+  document.getElementById('final-score-text').textContent = `최종 점수: ${score}점`;
+  document.getElementById('clear-screen').classList.add('active');
+}
+
+// ========== GAME LOOP ==========
+function animate() {
+  requestAnimationFrame(animate);
+  if (!gameStarted) { renderer.render(scene, camera); return; }
+
+  const t = clock.getElapsedTime();
+
+  if (!isQuizOpen) {
+    // Movement
+    let dx = 0, dz = 0;
+    if (keys.w) dz -= playerSpeed;
+    if (keys.s) dz += playerSpeed;
+    if (keys.a) dx -= playerSpeed;
+    if (keys.d) dx += playerSpeed;
+
+    // Normalize diagonal
+    if (dx !== 0 && dz !== 0) {
+      dx *= 0.707;
+      dz *= 0.707;
+    }
+
+    const newX = player.position.x + dx;
+    const newZ = player.position.z + dz;
+
+    // Bounds
+    const halfRoom = ROOM_SIZE / 2 - 1;
+    player.position.x = Math.max(-halfRoom, Math.min(halfRoom, newX));
+    player.position.z = Math.max(-halfRoom, Math.min(halfRoom, newZ));
+
+    // Face direction
+    if (dx !== 0 || dz !== 0) {
+      player.rotation.y = Math.atan2(dx, dz);
+    }
+
+    // Bob animation
+    if (dx !== 0 || dz !== 0) {
+      player.children.forEach((child, i) => {
+        if (i >= 4 && i <= 5) { // legs
+          child.rotation.x = Math.sin(t * 10) * 0.3 * (i === 4 ? 1 : -1);
+        }
+        if (i >= 6 && i <= 7) { // arms
+          child.rotation.x = Math.sin(t * 10) * 0.2 * (i === 6 ? -1 : 1);
+        }
+      });
+    }
+  }
+
+  // Proximity checks
+  nearArtwork = null;
+  nearStairs = false;
+  const promptEl = document.getElementById('interact-prompt');
+  promptEl.style.display = 'none';
+
+  // Check artworks
+  artworkMeshes.forEach((group, i) => {
+    const dist = player.position.distanceTo(group.position);
+    if (dist < 3.5) {
+      nearArtwork = i;
+      const art = FLOOR_DATA[currentFloor].artworks[i];
+      if (!artworkCollected[i]) {
+        promptEl.textContent = `${art.name} — E키로 감상하기`;
+        promptEl.style.display = 'block';
+      } else {
+        promptEl.textContent = `${art.name} ✓ 감상 완료`;
+        promptEl.style.display = 'block';
+      }
+    }
+  });
+
+  // Check stairs
+  if (stairsMesh) {
+    const stairDist = player.position.distanceTo(stairsMesh.position);
+    if (stairDist < 3) {
+      nearStairs = true;
+      const allDone = collectedCount >= FLOOR_DATA[currentFloor].artworks.length;
+      if (allDone) {
+        promptEl.textContent = 'E키로 다음 층으로!';
+        promptEl.style.display = 'block';
+      } else {
+        promptEl.textContent = `모든 작품을 감상해야 올라갈 수 있어요 (${collectedCount}/${FLOOR_DATA[currentFloor].artworks.length})`;
+        promptEl.style.display = 'block';
+      }
+    }
+
+    // Animate stairs arrow
+    stairsMesh.children.forEach(child => {
+      if (child.userData.isArrow) {
+        child.position.y = 3 + Math.sin(t * 3) * 0.3;
+        child.rotation.y = t * 2;
+      }
+      if (child.userData.isStairsRing) {
+        const allDone = collectedCount >= FLOOR_DATA[currentFloor].artworks.length;
+        child.material.opacity = allDone ? 0.3 + Math.sin(t * 3) * 0.2 : 0;
+      }
+    });
+  }
+
+  // Animate artwork glow rings
+  artworkMeshes.forEach((group, i) => {
+    if (!artworkCollected[i]) {
+      group.children.forEach(child => {
+        if (child.userData.isGlow) {
+          child.material.opacity = 0.3 + Math.sin(t * 2 + i) * 0.2;
+          child.rotation.z = t * 0.5;
+        }
+      });
+    }
+  });
+
+  // Camera follow
+  const camTarget = new THREE.Vector3(player.position.x, 0, player.position.z);
+  const camPos = new THREE.Vector3(
+    player.position.x * 0.5,
+    12,
+    player.position.z + 14
+  );
+  camera.position.lerp(camPos, 0.05);
+  camera.lookAt(camTarget);
+
+  // Update minimap
+  updateMinimap();
+
+  renderer.render(scene, camera);
+}
+
+function updateMinimap() {
+  const canvas = document.getElementById('minimap-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 140, 140);
+
+  // Background
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillRect(0, 0, 140, 140);
+
+  // Room outline
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.strokeRect(10, 10, 120, 120);
+
+  const mapScale = 120 / ROOM_SIZE;
+  const offsetX = 70;
+  const offsetZ = 70;
+
+  // Artworks
+  artworkMeshes.forEach((group, i) => {
+    const mx = group.position.x * mapScale + offsetX;
+    const mz = group.position.z * mapScale + offsetZ;
+    ctx.fillStyle = artworkCollected[i] ? '#00b894' : '#FFD700';
+    ctx.beginPath();
+    ctx.arc(mx, mz, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Stairs
+  if (stairsMesh) {
+    const sx = stairsMesh.position.x * mapScale + offsetX;
+    const sz = stairsMesh.position.z * mapScale + offsetZ;
+    ctx.fillStyle = collectedCount >= FLOOR_DATA[currentFloor].artworks.length ? '#FFD700' : '#555';
+    ctx.fillRect(sx - 5, sz - 5, 10, 10);
+  }
+
+  // Player
+  const px = player.position.x * mapScale + offsetX;
+  const pz = player.position.z * mapScale + offsetZ;
+  ctx.fillStyle = '#4169E1';
+  ctx.beginPath();
+  ctx.arc(px, pz, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function startGame() {
+  document.getElementById('intro-screen').style.display = 'none';
+  gameStarted = true;
+}
+
+// Initialize
+init();
+</script>
+</body>
+</html>
