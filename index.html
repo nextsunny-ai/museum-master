@@ -2,89 +2,92 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>미술관 마스터 — Museum Master</title>
 <style>
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-serif; touch-action: none; }
 #game-canvas { display: block; width: 100vw; height: 100vh; }
 
 /* HUD */
 #hud {
-  position: fixed; top: 20px; left: 20px; z-index: 100;
+  position: fixed; top: 12px; left: 12px; z-index: 100;
   color: #fff; pointer-events: none;
 }
 #hud-floor {
-  font-size: 28px; font-weight: 800; letter-spacing: 2px;
+  font-size: clamp(18px, 4vw, 28px); font-weight: 800; letter-spacing: 2px;
   text-shadow: 0 2px 8px rgba(0,0,0,0.5);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 #hud-mission {
-  font-size: 15px; font-weight: 500; opacity: 0.85;
+  font-size: clamp(12px, 2.8vw, 15px); font-weight: 500; opacity: 0.85;
   text-shadow: 0 1px 4px rgba(0,0,0,0.5);
 }
 #hud-score {
-  position: fixed; top: 20px; right: 20px; z-index: 100;
-  color: #FFD700; font-size: 22px; font-weight: 700;
+  position: fixed; top: 12px; right: 12px; z-index: 100;
+  color: #FFD700; font-size: clamp(16px, 3.5vw, 22px); font-weight: 700;
   text-shadow: 0 2px 8px rgba(0,0,0,0.5);
   pointer-events: none;
 }
 #hud-collected {
-  position: fixed; top: 50px; right: 20px; z-index: 100;
-  color: #fff; font-size: 14px; font-weight: 500; opacity: 0.8;
+  position: fixed; top: 38px; right: 12px; z-index: 100;
+  color: #fff; font-size: clamp(11px, 2.5vw, 14px); font-weight: 500; opacity: 0.8;
   pointer-events: none;
 }
 
 /* Interaction prompt */
 #interact-prompt {
-  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  position: fixed; bottom: 180px; left: 50%; transform: translateX(-50%);
   z-index: 100; display: none;
-  background: rgba(0,0,0,0.75); color: #fff; padding: 14px 28px;
-  border-radius: 12px; font-size: 16px; font-weight: 600;
+  background: rgba(0,0,0,0.75); color: #fff; padding: 12px 24px;
+  border-radius: 12px; font-size: clamp(13px, 3vw, 16px); font-weight: 600;
   backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15);
-  text-align: center; max-width: 500px;
+  text-align: center; max-width: 90%; pointer-events: none;
 }
+.desktop #interact-prompt { bottom: 80px; }
 
 /* Quiz modal */
 #quiz-modal {
   position: fixed; inset: 0; z-index: 200; display: none;
   background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
   align-items: center; justify-content: center;
+  padding: 16px;
 }
 #quiz-modal.active { display: flex; }
 #quiz-box {
-  background: #fff; border-radius: 20px; padding: 36px 32px;
-  max-width: 480px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  background: #fff; border-radius: 20px; padding: clamp(20px, 5vw, 36px) clamp(16px, 4vw, 32px);
+  max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  max-height: 90vh; overflow-y: auto;
 }
 #quiz-title {
-  font-size: 14px; font-weight: 700; color: #6C5CE7;
-  text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px;
+  font-size: clamp(11px, 2.5vw, 14px); font-weight: 700; color: #6C5CE7;
+  text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px;
 }
 #quiz-artwork {
-  font-size: 22px; font-weight: 800; color: #2d3436; margin-bottom: 4px;
+  font-size: clamp(18px, 4vw, 22px); font-weight: 800; color: #2d3436; margin-bottom: 2px;
 }
 #quiz-artist {
-  font-size: 14px; color: #636e72; margin-bottom: 18px;
+  font-size: clamp(12px, 2.5vw, 14px); color: #636e72; margin-bottom: 14px;
 }
 #quiz-question {
-  font-size: 16px; font-weight: 600; color: #2d3436; margin-bottom: 20px;
+  font-size: clamp(14px, 3vw, 16px); font-weight: 600; color: #2d3436; margin-bottom: 16px;
   line-height: 1.5;
 }
 .quiz-option {
-  display: block; width: 100%; padding: 14px 18px; margin-bottom: 10px;
+  display: block; width: 100%; padding: clamp(12px, 3vw, 14px) 16px; margin-bottom: 8px;
   border: 2px solid #dfe6e9; border-radius: 12px; background: #fff;
-  font-size: 15px; font-weight: 500; color: #2d3436; cursor: pointer;
+  font-size: clamp(13px, 3vw, 15px); font-weight: 500; color: #2d3436; cursor: pointer;
   transition: all 0.2s; text-align: left; font-family: 'Pretendard', sans-serif;
 }
-.quiz-option:hover { border-color: #6C5CE7; background: #f8f7ff; }
+.quiz-option:active { border-color: #6C5CE7; background: #f8f7ff; transform: scale(0.98); }
 .quiz-option.correct { border-color: #00b894; background: #e6fff8; color: #00b894; }
 .quiz-option.wrong { border-color: #d63031; background: #fff5f5; color: #d63031; }
 
 /* Result feedback */
 #result-feedback {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  z-index: 300; display: none; font-size: 48px; font-weight: 900;
+  z-index: 300; display: none; font-size: clamp(32px, 8vw, 48px); font-weight: 900;
   text-shadow: 0 4px 20px rgba(0,0,0,0.3); animation: popIn 0.5s ease;
   pointer-events: none;
 }
@@ -99,25 +102,25 @@ body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-se
   position: fixed; inset: 0; z-index: 500;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  color: #fff;
+  color: #fff; padding: 20px;
 }
 #intro-screen h1 {
-  font-size: 56px; font-weight: 900; margin-bottom: 8px;
-  text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  font-size: clamp(32px, 10vw, 56px); font-weight: 900; margin-bottom: 8px;
+  text-shadow: 0 4px 20px rgba(0,0,0,0.3); text-align: center;
 }
 #intro-screen .subtitle {
-  font-size: 20px; font-weight: 500; opacity: 0.85; margin-bottom: 40px;
+  font-size: clamp(16px, 4vw, 20px); font-weight: 500; opacity: 0.85; margin-bottom: 40px;
 }
 #start-btn {
-  padding: 18px 48px; font-size: 20px; font-weight: 700;
+  padding: 18px 48px; font-size: clamp(16px, 4vw, 20px); font-weight: 700;
   background: #FFD700; color: #2d3436; border: none; border-radius: 50px;
   cursor: pointer; font-family: 'Pretendard', sans-serif;
   box-shadow: 0 8px 30px rgba(255,215,0,0.4);
   transition: transform 0.2s;
 }
-#start-btn:hover { transform: scale(1.05); }
+#start-btn:active { transform: scale(0.95); }
 #intro-controls {
-  margin-top: 30px; font-size: 14px; opacity: 0.7; text-align: center; line-height: 1.8;
+  margin-top: 30px; font-size: clamp(12px, 3vw, 14px); opacity: 0.7; text-align: center; line-height: 1.8;
 }
 
 /* Clear screen */
@@ -125,13 +128,13 @@ body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-se
   position: fixed; inset: 0; z-index: 500; display: none;
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
   flex-direction: column; align-items: center; justify-content: center;
-  color: #fff;
+  color: #fff; padding: 20px;
 }
 #clear-screen.active { display: flex; }
-#clear-screen h1 { font-size: 52px; font-weight: 900; margin-bottom: 10px; }
-#clear-screen .final-score { font-size: 28px; font-weight: 600; margin-bottom: 30px; }
+#clear-screen h1 { font-size: clamp(32px, 10vw, 52px); font-weight: 900; margin-bottom: 10px; }
+#clear-screen .final-score { font-size: clamp(20px, 5vw, 28px); font-weight: 600; margin-bottom: 30px; }
 #restart-btn {
-  padding: 16px 40px; font-size: 18px; font-weight: 700;
+  padding: 16px 40px; font-size: clamp(14px, 4vw, 18px); font-weight: 700;
   background: #fff; color: #f5576c; border: none; border-radius: 50px;
   cursor: pointer; font-family: 'Pretendard', sans-serif;
   box-shadow: 0 8px 30px rgba(0,0,0,0.2);
@@ -139,37 +142,56 @@ body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-se
 
 /* Minimap */
 #minimap {
-  position: fixed; bottom: 20px; right: 20px; z-index: 100;
-  width: 140px; height: 140px; background: rgba(0,0,0,0.5);
+  position: fixed; top: 60px; right: 12px; z-index: 100;
+  width: clamp(80px, 18vw, 140px); height: clamp(80px, 18vw, 140px);
+  background: rgba(0,0,0,0.5);
   border-radius: 12px; border: 2px solid rgba(255,255,255,0.2);
   pointer-events: none;
 }
 #minimap canvas { width: 100%; height: 100%; border-radius: 10px; }
 
-/* Mobile controls */
-#mobile-controls {
-  position: fixed; bottom: 20px; left: 20px; z-index: 100; display: none;
+/* ====== MOBILE VIRTUAL JOYSTICK ====== */
+#joystick-zone {
+  position: fixed; bottom: 0; left: 0; width: 50vw; height: 240px;
+  z-index: 110; display: none;
 }
-.mobile-btn {
-  width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
-  background: rgba(0,0,0,0.4); color: #fff; font-size: 22px; font-weight: 700;
+#joystick-base {
+  position: absolute; bottom: 40px; left: 40px;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25);
   display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(4px); user-select: none; touch-action: none;
 }
-#mobile-dpad { display: grid; grid-template-columns: 56px 56px 56px; gap: 4px; }
-#mobile-interact {
-  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-  z-index: 100; display: none;
-  padding: 14px 28px; border-radius: 50px; border: 2px solid rgba(255,255,255,0.3);
-  background: rgba(106,90,205,0.6); color: #fff; font-size: 16px; font-weight: 700;
-  backdrop-filter: blur(4px); font-family: 'Pretendard', sans-serif;
+#joystick-thumb {
+  width: 50px; height: 50px; border-radius: 50%;
+  background: rgba(255,255,255,0.5); border: 2px solid rgba(255,255,255,0.7);
+  transition: background 0.1s;
+  pointer-events: none;
 }
+#joystick-thumb.active { background: rgba(255,255,255,0.75); }
+
+/* Mobile action button */
+#mobile-action-btn {
+  position: fixed; bottom: 60px; right: 30px; z-index: 110; display: none;
+  width: 80px; height: 80px; border-radius: 50%;
+  background: rgba(108,92,231,0.7); border: 3px solid rgba(255,255,255,0.5);
+  color: #fff; font-size: 14px; font-weight: 700; font-family: 'Pretendard', sans-serif;
+  backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center;
+  text-align: center; line-height: 1.2;
+  user-select: none; touch-action: none;
+}
+#mobile-action-btn:active { transform: scale(0.9); background: rgba(108,92,231,0.9); }
+#mobile-action-btn.stairs-ready { background: rgba(255,215,0,0.7); color: #2d3436; }
+
+/* Desktop: hide mobile controls */
+.desktop #joystick-zone,
+.desktop #mobile-action-btn { display: none !important; }
 
 /* Floor transition */
 #floor-transition {
   position: fixed; inset: 0; z-index: 400; display: none;
   background: #000; align-items: center; justify-content: center;
-  color: #fff; font-size: 42px; font-weight: 900;
+  color: #fff; font-size: clamp(28px, 8vw, 42px); font-weight: 900;
 }
 #floor-transition.active { display: flex; }
 </style>
@@ -181,11 +203,7 @@ body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-se
   <h1>MUSEUM MASTER</h1>
   <div class="subtitle">미술관 마스터</div>
   <button id="start-btn" onclick="startGame()">START GAME</button>
-  <div id="intro-controls">
-    WASD / 방향키 — 이동<br>
-    E / Space — 감상하기<br>
-    4개 층 클리어로 마스터 달성!
-  </div>
+  <div id="intro-controls"></div>
 </div>
 
 <!-- Clear screen -->
@@ -226,18 +244,15 @@ body { overflow: hidden; background: #1a1a2e; font-family: 'Pretendard', sans-se
 <!-- Minimap -->
 <div id="minimap"><canvas id="minimap-canvas" width="140" height="140"></canvas></div>
 
-<!-- Mobile controls -->
-<div id="mobile-controls">
-  <div id="mobile-dpad">
-    <div></div>
-    <div class="mobile-btn" data-dir="w">W</div>
-    <div></div>
-    <div class="mobile-btn" data-dir="a">A</div>
-    <div class="mobile-btn" data-dir="s">S</div>
-    <div class="mobile-btn" data-dir="d">D</div>
+<!-- Mobile virtual joystick -->
+<div id="joystick-zone">
+  <div id="joystick-base">
+    <div id="joystick-thumb"></div>
   </div>
 </div>
-<div id="mobile-interact" onclick="tryInteract()">감상하기</div>
+
+<!-- Mobile action button -->
+<div id="mobile-action-btn">감상<br>하기</div>
 
 <canvas id="game-canvas"></canvas>
 
@@ -440,7 +455,17 @@ const playerSpeed = 0.12;
 const ROOM_SIZE = 24;
 const WALL_HEIGHT = 6;
 
+// Mobile
+let isMobile = false;
+let joystickActive = false;
+let joystickStartX = 0, joystickStartY = 0;
+let joystickDx = 0, joystickDy = 0;
+let joystickTouchId = null;
+
 function init() {
+  // Detect mobile
+  isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
   scene = new THREE.Scene();
   clock = new THREE.Clock();
 
@@ -471,16 +496,29 @@ function init() {
   createPlayer();
   buildFloor(0);
 
-  // Mobile detection
-  if ('ontouchstart' in window) {
-    document.getElementById('mobile-controls').style.display = 'block';
-    document.getElementById('mobile-interact').style.display = 'block';
-    setupMobileControls();
+  // Setup controls
+  if (isMobile) {
+    document.body.classList.remove('desktop');
+    document.getElementById('joystick-zone').style.display = 'block';
+    document.getElementById('mobile-action-btn').style.display = 'flex';
+    setupMobileJoystick();
+    setupMobileActionButton();
+    // Update intro text for mobile
+    document.getElementById('intro-controls').innerHTML = '조이스틱 — 이동<br>버튼 — 감상 / 다음 층<br>4개 층 클리어로 마스터 달성!';
+  } else {
+    document.body.classList.add('desktop');
+    document.getElementById('intro-controls').innerHTML = 'WASD / 방향키 — 이동<br>E / Space — 감상하기<br>4개 층 클리어로 마스터 달성!';
   }
 
   window.addEventListener('resize', onResize);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+
+  // Prevent pull-to-refresh and zoom on mobile
+  document.addEventListener('touchmove', function(e) {
+    if (e.target.closest('#quiz-box')) return; // allow scroll in quiz
+    e.preventDefault();
+  }, { passive: false });
 
   animate();
 }
@@ -488,7 +526,6 @@ function init() {
 function createPlayer() {
   player = new THREE.Group();
 
-  // Body (blocky lego style)
   const bodyGeo = new THREE.BoxGeometry(0.8, 1.2, 0.5);
   const bodyMat = new THREE.MeshLambertMaterial({ color: 0x4169E1 });
   playerBody = new THREE.Mesh(bodyGeo, bodyMat);
@@ -496,7 +533,6 @@ function createPlayer() {
   playerBody.castShadow = true;
   player.add(playerBody);
 
-  // Head
   const headGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
   const headMat = new THREE.MeshLambertMaterial({ color: 0xFFD93D });
   const head = new THREE.Mesh(headGeo, headMat);
@@ -504,7 +540,6 @@ function createPlayer() {
   head.castShadow = true;
   player.add(head);
 
-  // Eyes
   const eyeGeo = new THREE.BoxGeometry(0.12, 0.12, 0.05);
   const eyeMat = new THREE.MeshLambertMaterial({ color: 0x000000 });
   const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
@@ -514,14 +549,12 @@ function createPlayer() {
   rightEye.position.set(0.15, 2.2, 0.36);
   player.add(rightEye);
 
-  // Smile
   const smileGeo = new THREE.BoxGeometry(0.25, 0.06, 0.05);
   const smileMat = new THREE.MeshLambertMaterial({ color: 0x000000 });
   const smile = new THREE.Mesh(smileGeo, smileMat);
   smile.position.set(0, 2.02, 0.36);
   player.add(smile);
 
-  // Legs
   const legGeo = new THREE.BoxGeometry(0.3, 0.6, 0.4);
   const legMat = new THREE.MeshLambertMaterial({ color: 0x2F4F4F });
   const leftLeg = new THREE.Mesh(legGeo, legMat);
@@ -533,7 +566,6 @@ function createPlayer() {
   rightLeg.castShadow = true;
   player.add(rightLeg);
 
-  // Arms
   const armGeo = new THREE.BoxGeometry(0.25, 0.9, 0.3);
   const armMat = new THREE.MeshLambertMaterial({ color: 0x4169E1 });
   const leftArm = new THREE.Mesh(armGeo, armMat);
@@ -543,7 +575,6 @@ function createPlayer() {
   rightArm.position.set(0.55, 1.1, 0);
   player.add(rightArm);
 
-  // Lego knob on head
   const knobGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.15, 8);
   const knobMat = new THREE.MeshLambertMaterial({ color: 0xFFD93D });
   const knob = new THREE.Mesh(knobGeo, knobMat);
@@ -557,7 +588,6 @@ function createPlayer() {
 function buildFloor(floorIndex) {
   const fd = FLOOR_DATA[floorIndex];
 
-  // Clear previous (dispose GPU memory)
   function disposeMesh(obj) {
     if (obj.geometry) obj.geometry.dispose();
     if (obj.material) {
@@ -660,11 +690,11 @@ function buildFloor(floorIndex) {
 
   // Place artworks
   const artPositions = [
-    { x: -8, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },        // back wall left
-    { x: 0, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },          // back wall center
-    { x: 8, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },          // back wall right
-    { x: -ROOM_SIZE/2 + 1.5, z: -4, rotY: Math.PI/2 }, // left wall
-    { x: ROOM_SIZE/2 - 1.5, z: -4, rotY: -Math.PI/2 }, // right wall
+    { x: -8, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },
+    { x: 0, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },
+    { x: 8, z: -ROOM_SIZE/2 + 1.5, rotY: 0 },
+    { x: -ROOM_SIZE/2 + 1.5, z: -4, rotY: Math.PI/2 },
+    { x: ROOM_SIZE/2 - 1.5, z: -4, rotY: -Math.PI/2 },
   ];
 
   fd.artworks.forEach((art, i) => {
@@ -672,7 +702,6 @@ function buildFloor(floorIndex) {
     const group = new THREE.Group();
 
     if (art.isSculpture) {
-      // Sculpture — pedestal + abstract form
       const pedestalGeo = new THREE.BoxGeometry(1.2, 1, 1.2);
       const pedestalMat = new THREE.MeshLambertMaterial({ color: 0xE0E0E0 });
       const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
@@ -680,7 +709,6 @@ function buildFloor(floorIndex) {
       pedestal.castShadow = true;
       group.add(pedestal);
 
-      // Abstract sculpture body
       const sculptGeo = new THREE.CylinderGeometry(0.2, 0.5, 2.5, 6);
       const sculptMat = new THREE.MeshLambertMaterial({ color: art.colors[0] });
       const sculpt = new THREE.Mesh(sculptGeo, sculptMat);
@@ -688,7 +716,6 @@ function buildFloor(floorIndex) {
       sculpt.castShadow = true;
       group.add(sculpt);
 
-      // Top sphere
       const sphereGeo = new THREE.SphereGeometry(0.4, 8, 8);
       const sphereMat = new THREE.MeshLambertMaterial({ color: art.colors[1] });
       const sphere = new THREE.Mesh(sphereGeo, sphereMat);
@@ -698,7 +725,6 @@ function buildFloor(floorIndex) {
 
       group.position.set(pos.x, 0, pos.z + 1.5);
     } else {
-      // Painting — frame + colored blocks
       const frameGeo = new THREE.BoxGeometry(3, 2.4, 0.15);
       const frameMat = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
       const frame = new THREE.Mesh(frameGeo, frameMat);
@@ -706,14 +732,12 @@ function buildFloor(floorIndex) {
       frame.castShadow = true;
       group.add(frame);
 
-      // Canvas with color blocks (abstract representation)
       const canvasGeo = new THREE.BoxGeometry(2.6, 2, 0.05);
       const canvasMat = new THREE.MeshLambertMaterial({ color: art.colors[0] });
       const canvas = new THREE.Mesh(canvasGeo, canvasMat);
       canvas.position.set(0, 3, 0.08);
       group.add(canvas);
 
-      // Color patches on canvas
       const patchSize = 0.6;
       art.colors.forEach((c, ci) => {
         if (ci === 0) return;
@@ -732,7 +756,6 @@ function buildFloor(floorIndex) {
         group.add(patch);
       });
 
-      // Nameplate
       const plateBg = new THREE.BoxGeometry(2, 0.35, 0.05);
       const plateMat = new THREE.MeshLambertMaterial({ color: 0x2d3436 });
       const plate = new THREE.Mesh(plateBg, plateMat);
@@ -743,12 +766,10 @@ function buildFloor(floorIndex) {
       group.rotation.y = pos.rotY;
     }
 
-    // Spotlight for each artwork
     const spot = new THREE.PointLight(0xFFF5E0, 0.8, 8);
     spot.position.set(0, 5.5, 1);
     group.add(spot);
 
-    // Glow indicator
     const glowGeo = new THREE.RingGeometry(0.8, 1.0, 16);
     const glowMat = new THREE.MeshBasicMaterial({
       color: fd.accentColor, transparent: true, opacity: 0.5, side: THREE.DoubleSide
@@ -768,7 +789,6 @@ function buildFloor(floorIndex) {
   if (floorIndex < 3) {
     const stairsGroup = new THREE.Group();
 
-    // Staircase structure
     const stairCount = 5;
     for (let s = 0; s < stairCount; s++) {
       const stepGeo = new THREE.BoxGeometry(2, 0.3, 0.6);
@@ -779,7 +799,6 @@ function buildFloor(floorIndex) {
       stairsGroup.add(step);
     }
 
-    // Arrow indicator
     const arrowGeo = new THREE.ConeGeometry(0.4, 0.8, 4);
     const arrowMat = new THREE.MeshBasicMaterial({ color: 0xFFD700 });
     const arrow = new THREE.Mesh(arrowGeo, arrowMat);
@@ -787,7 +806,6 @@ function buildFloor(floorIndex) {
     arrow.userData.isArrow = true;
     stairsGroup.add(arrow);
 
-    // "NEXT FLOOR" glow ring
     const ringGeo = new THREE.RingGeometry(1.2, 1.5, 16);
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0xFFD700, transparent: true, opacity: 0.0, side: THREE.DoubleSide
@@ -817,7 +835,6 @@ function buildFloor(floorIndex) {
     walls.push(bench);
     scene.add(bench);
 
-    // Bench legs
     const legGeo = new THREE.BoxGeometry(0.15, 0.25, 0.6);
     const legMat = new THREE.MeshLambertMaterial({ color: 0x5D4E37 });
     [-1, 1].forEach(side => {
@@ -833,7 +850,6 @@ function buildFloor(floorIndex) {
     { x: -10, z: 10 }, { x: 10, z: 10 }, { x: -10, z: -10 }, { x: 10, z: -10 }
   ];
   plantPositions.forEach(pp => {
-    // Pot
     const potGeo = new THREE.CylinderGeometry(0.4, 0.3, 0.6, 8);
     const potMat = new THREE.MeshLambertMaterial({ color: 0xCD853F });
     const pot = new THREE.Mesh(potGeo, potMat);
@@ -842,7 +858,6 @@ function buildFloor(floorIndex) {
     walls.push(pot);
     scene.add(pot);
 
-    // Plant
     const plantGeo = new THREE.SphereGeometry(0.6, 6, 6);
     const plantMat = new THREE.MeshLambertMaterial({ color: 0x228B22 });
     const plant = new THREE.Mesh(plantGeo, plantMat);
@@ -868,10 +883,8 @@ function buildFloor(floorIndex) {
     scene.add(pillar);
   });
 
-  // Background color
   scene.background = new THREE.Color(fd.color).multiplyScalar(0.6);
 
-  // Update HUD
   document.getElementById('hud-floor').textContent = fd.name;
   updateHUD();
 }
@@ -882,6 +895,7 @@ function updateHUD() {
   document.getElementById('hud-score').textContent = `Score: ${score}`;
   document.getElementById('hud-collected').textContent = `${collectedCount} / ${total} 작품 감상`;
 
+  const actionText = isMobile ? '터치' : 'E키';
   if (collectedCount >= total) {
     if (currentFloor < 3) {
       document.getElementById('hud-mission').textContent = '모든 작품 감상 완료! 계단으로 이동하세요!';
@@ -889,7 +903,7 @@ function updateHUD() {
       document.getElementById('hud-mission').textContent = '축하합니다! 미술관 마스터!';
     }
   } else {
-    document.getElementById('hud-mission').textContent = `미술품 앞에서 E키를 눌러 감상하세요`;
+    document.getElementById('hud-mission').textContent = `미술품 앞에서 ${actionText}를 눌러 감상하세요`;
   }
 }
 
@@ -914,13 +928,88 @@ function onKeyUp(e) {
   if (key === 'd' || key === 'arrowright') keys.d = false;
 }
 
-function setupMobileControls() {
-  const btns = document.querySelectorAll('.mobile-btn');
-  btns.forEach(btn => {
-    const dir = btn.dataset.dir;
-    btn.addEventListener('touchstart', e => { e.preventDefault(); keys[dir] = true; });
-    btn.addEventListener('touchend', e => { e.preventDefault(); keys[dir] = false; });
-  });
+// ========== MOBILE VIRTUAL JOYSTICK ==========
+function setupMobileJoystick() {
+  const zone = document.getElementById('joystick-zone');
+  const base = document.getElementById('joystick-base');
+  const thumb = document.getElementById('joystick-thumb');
+  const maxDist = 45; // max thumb travel from center
+
+  zone.addEventListener('touchstart', function(e) {
+    if (isQuizOpen) return;
+    e.preventDefault();
+    const touch = e.changedTouches[0];
+    joystickTouchId = touch.identifier;
+    joystickActive = true;
+
+    // Move joystick base to touch position
+    const rect = zone.getBoundingClientRect();
+    const localX = touch.clientX - rect.left;
+    const localY = touch.clientY - rect.top;
+    base.style.left = (localX - 60) + 'px';
+    base.style.bottom = 'auto';
+    base.style.top = (localY - 60) + 'px';
+
+    joystickStartX = touch.clientX;
+    joystickStartY = touch.clientY;
+    thumb.classList.add('active');
+  }, { passive: false });
+
+  zone.addEventListener('touchmove', function(e) {
+    if (!joystickActive) return;
+    e.preventDefault();
+    let touch = null;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joystickTouchId) {
+        touch = e.changedTouches[i];
+        break;
+      }
+    }
+    if (!touch) return;
+
+    let dx = touch.clientX - joystickStartX;
+    let dy = touch.clientY - joystickStartY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > maxDist) {
+      dx = (dx / dist) * maxDist;
+      dy = (dy / dist) * maxDist;
+    }
+
+    thumb.style.transform = `translate(${dx}px, ${dy}px)`;
+    joystickDx = dx / maxDist; // -1 to 1
+    joystickDy = dy / maxDist; // -1 to 1
+  }, { passive: false });
+
+  function endJoystick(e) {
+    if (!joystickActive) return;
+    let found = false;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joystickTouchId) { found = true; break; }
+    }
+    if (!found) return;
+
+    joystickActive = false;
+    joystickTouchId = null;
+    joystickDx = 0;
+    joystickDy = 0;
+    thumb.style.transform = 'translate(0, 0)';
+    thumb.classList.remove('active');
+    // Reset base position
+    base.style.left = '40px';
+    base.style.bottom = '40px';
+    base.style.top = 'auto';
+  }
+
+  zone.addEventListener('touchend', endJoystick, { passive: false });
+  zone.addEventListener('touchcancel', endJoystick, { passive: false });
+}
+
+function setupMobileActionButton() {
+  const btn = document.getElementById('mobile-action-btn');
+  btn.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    tryInteract();
+  }, { passive: false });
 }
 
 function tryInteract() {
@@ -936,65 +1025,65 @@ function tryInteract() {
 function openQuiz(artIndex) {
   isQuizOpen = true;
   const art = FLOOR_DATA[currentFloor].artworks[artIndex];
-
-  document.getElementById('quiz-artwork').textContent = art.name;
+  document.getElementById('quiz-artwork').textContent = `${art.name}`;
   document.getElementById('quiz-artist').textContent = art.artist;
   document.getElementById('quiz-question').textContent = art.question;
 
-  const optionsDiv = document.getElementById('quiz-options');
-  optionsDiv.innerHTML = '';
-
+  const optionsEl = document.getElementById('quiz-options');
+  optionsEl.innerHTML = '';
   art.options.forEach((opt, i) => {
     const btn = document.createElement('button');
     btn.className = 'quiz-option';
     btn.textContent = opt;
     btn.onclick = () => answerQuiz(artIndex, i, btn);
-    optionsDiv.appendChild(btn);
+    optionsEl.appendChild(btn);
   });
 
   document.getElementById('quiz-modal').classList.add('active');
 }
 
-function answerQuiz(artIndex, chosen, btnElement) {
+function answerQuiz(artIndex, chosen, btnEl) {
   const art = FLOOR_DATA[currentFloor].artworks[artIndex];
   const correct = chosen === art.answer;
   const allBtns = document.querySelectorAll('.quiz-option');
 
-  allBtns.forEach((btn, i) => {
-    btn.disabled = true;
-    if (i === art.answer) btn.classList.add('correct');
-    if (i === chosen && !correct) btn.classList.add('wrong');
+  allBtns.forEach((b, i) => {
+    b.onclick = null;
+    if (i === art.answer) b.classList.add('correct');
+    if (i === chosen && !correct) b.classList.add('wrong');
   });
 
   if (correct) {
     score += 100;
-    showResultFeedback('CORRECT! +100', '#00b894');
+    showResultFeedback('+100', '#00b894');
   } else {
     score += 25;
-    showResultFeedback('NICE TRY! +25', '#fdcb6e');
+    showResultFeedback('+25', '#fdcb6e');
   }
 
   artworkCollected[artIndex] = true;
   collectedCount++;
 
-  // Remove glow ring
-  const group = artworkMeshes[artIndex];
-  group.children.forEach(child => {
-    if (child.userData.isGlow) {
-      child.material.opacity = 0;
-    }
+  // Hide glow for collected artwork
+  artworkMeshes[artIndex].children.forEach(child => {
+    if (child.userData.isGlow) child.visible = false;
   });
 
-  setTimeout(() => {
-    document.getElementById('quiz-modal').classList.remove('active');
-    isQuizOpen = false;
-    updateHUD();
+  updateHUD();
 
-    // Check if all collected on last floor
-    if (currentFloor === 3 && collectedCount >= FLOOR_DATA[currentFloor].artworks.length) {
+  // Check if all collected on last floor
+  if (currentFloor === 3 && collectedCount >= FLOOR_DATA[3].artworks.length) {
+    setTimeout(() => {
+      document.getElementById('quiz-modal').classList.remove('active');
+      isQuizOpen = false;
       setTimeout(() => showClearScreen(), 500);
-    }
-  }, 1200);
+    }, 1200);
+  } else {
+    setTimeout(() => {
+      document.getElementById('quiz-modal').classList.remove('active');
+      isQuizOpen = false;
+    }, 1200);
+  }
 }
 
 function showResultFeedback(text, color) {
@@ -1003,7 +1092,7 @@ function showResultFeedback(text, color) {
   el.style.color = color;
   el.style.display = 'block';
   el.style.animation = 'none';
-  el.offsetHeight; // reflow
+  el.offsetHeight;
   el.style.animation = 'popIn 0.5s ease';
   setTimeout(() => { el.style.display = 'none'; }, 1500);
 }
@@ -1040,28 +1129,35 @@ function animate() {
   const t = clock.getElapsedTime();
 
   if (!isQuizOpen) {
-    // Movement
+    // Movement from keyboard or joystick
     let dx = 0, dz = 0;
-    if (keys.w) dz -= playerSpeed;
-    if (keys.s) dz += playerSpeed;
-    if (keys.a) dx -= playerSpeed;
-    if (keys.d) dx += playerSpeed;
+
+    if (isMobile && joystickActive) {
+      dx = joystickDx * playerSpeed;
+      dz = joystickDy * playerSpeed;
+    } else {
+      if (keys.w) dz -= playerSpeed;
+      if (keys.s) dz += playerSpeed;
+      if (keys.a) dx -= playerSpeed;
+      if (keys.d) dx += playerSpeed;
+    }
 
     // Normalize diagonal
     if (dx !== 0 && dz !== 0) {
-      dx *= 0.707;
-      dz *= 0.707;
+      const mag = Math.sqrt(dx * dx + dz * dz);
+      if (mag > playerSpeed) {
+        dx = (dx / mag) * playerSpeed;
+        dz = (dz / mag) * playerSpeed;
+      }
     }
 
     const newX = player.position.x + dx;
     const newZ = player.position.z + dz;
 
-    // Bounds
     const halfRoom = ROOM_SIZE / 2 - 1;
     player.position.x = Math.max(-halfRoom, Math.min(halfRoom, newX));
     player.position.z = Math.max(-halfRoom, Math.min(halfRoom, newZ));
 
-    // Face direction
     if (dx !== 0 || dz !== 0) {
       player.rotation.y = Math.atan2(dx, dz);
     }
@@ -1069,10 +1165,10 @@ function animate() {
     // Bob animation
     if (dx !== 0 || dz !== 0) {
       player.children.forEach((child, i) => {
-        if (i >= 4 && i <= 5) { // legs
+        if (i >= 4 && i <= 5) {
           child.rotation.x = Math.sin(t * 10) * 0.3 * (i === 4 ? 1 : -1);
         }
-        if (i >= 6 && i <= 7) { // arms
+        if (i >= 6 && i <= 7) {
           child.rotation.x = Math.sin(t * 10) * 0.2 * (i === 6 ? -1 : 1);
         }
       });
@@ -1084,6 +1180,8 @@ function animate() {
   nearStairs = false;
   const promptEl = document.getElementById('interact-prompt');
   promptEl.style.display = 'none';
+  const actionBtn = document.getElementById('mobile-action-btn');
+  let showActionBtn = false;
 
   // Check artworks
   artworkMeshes.forEach((group, i) => {
@@ -1092,8 +1190,11 @@ function animate() {
       nearArtwork = i;
       const art = FLOOR_DATA[currentFloor].artworks[i];
       if (!artworkCollected[i]) {
-        promptEl.textContent = `${art.name} — E키로 감상하기`;
+        promptEl.textContent = isMobile
+          ? `${art.name}`
+          : `${art.name} — E키로 감상하기`;
         promptEl.style.display = 'block';
+        showActionBtn = true;
       } else {
         promptEl.textContent = `${art.name} ✓ 감상 완료`;
         promptEl.style.display = 'block';
@@ -1108,8 +1209,9 @@ function animate() {
       nearStairs = true;
       const allDone = collectedCount >= FLOOR_DATA[currentFloor].artworks.length;
       if (allDone) {
-        promptEl.textContent = 'E키로 다음 층으로!';
+        promptEl.textContent = isMobile ? '다음 층으로!' : 'E키로 다음 층으로!';
         promptEl.style.display = 'block';
+        showActionBtn = true;
       } else {
         promptEl.textContent = `모든 작품을 감상해야 올라갈 수 있어요 (${collectedCount}/${FLOOR_DATA[currentFloor].artworks.length})`;
         promptEl.style.display = 'block';
@@ -1127,6 +1229,22 @@ function animate() {
         child.material.opacity = allDone ? 0.3 + Math.sin(t * 3) * 0.2 : 0;
       }
     });
+  }
+
+  // Update mobile action button visibility & style
+  if (isMobile && actionBtn) {
+    if (showActionBtn && !isQuizOpen) {
+      actionBtn.style.display = 'flex';
+      if (nearStairs && collectedCount >= FLOOR_DATA[currentFloor].artworks.length) {
+        actionBtn.innerHTML = '다음<br>층';
+        actionBtn.classList.add('stairs-ready');
+      } else {
+        actionBtn.innerHTML = '감상<br>하기';
+        actionBtn.classList.remove('stairs-ready');
+      }
+    } else {
+      actionBtn.style.display = 'none';
+    }
   }
 
   // Animate artwork glow rings
@@ -1151,9 +1269,7 @@ function animate() {
   camera.position.lerp(camPos, 0.05);
   camera.lookAt(camTarget);
 
-  // Update minimap
   updateMinimap();
-
   renderer.render(scene, camera);
 }
 
@@ -1162,11 +1278,9 @@ function updateMinimap() {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 140, 140);
 
-  // Background
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.fillRect(0, 0, 140, 140);
 
-  // Room outline
   ctx.strokeStyle = 'rgba(255,255,255,0.3)';
   ctx.strokeRect(10, 10, 120, 120);
 
@@ -1174,7 +1288,6 @@ function updateMinimap() {
   const offsetX = 70;
   const offsetZ = 70;
 
-  // Artworks
   artworkMeshes.forEach((group, i) => {
     const mx = group.position.x * mapScale + offsetX;
     const mz = group.position.z * mapScale + offsetZ;
@@ -1184,7 +1297,6 @@ function updateMinimap() {
     ctx.fill();
   });
 
-  // Stairs
   if (stairsMesh) {
     const sx = stairsMesh.position.x * mapScale + offsetX;
     const sz = stairsMesh.position.z * mapScale + offsetZ;
@@ -1192,7 +1304,6 @@ function updateMinimap() {
     ctx.fillRect(sx - 5, sz - 5, 10, 10);
   }
 
-  // Player
   const px = player.position.x * mapScale + offsetX;
   const pz = player.position.z * mapScale + offsetZ;
   ctx.fillStyle = '#4169E1';
@@ -1215,7 +1326,6 @@ function startGame() {
   gameStarted = true;
 }
 
-// Initialize
 init();
 </script>
 </body>
